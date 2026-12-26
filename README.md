@@ -29,8 +29,14 @@ To learn more about Next.js, take a look at the following resources:
 
 You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
 
-## Deploy on Vercel
+## Deploy (Cloudflare Workers)
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+The site runs on Cloudflare Workers via [vinext](https://github.com/cloudflare/vinext). `next dev` / `next build` still work.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- `pnpm dev:vinext` / `pnpm build:vinext` / `pnpm start:vinext`: develop, build, and run the built Worker locally.
+- `pnpm deploy:vinext`: deploy to production (the `replier` account, which owns the `chiendavid.com` zone; serves `chiendavid.com` and `www`).
+- `pnpm deploy:vinext --env david`: deploy the same Worker to the `david` account (`chiendavid-com.chiendavid.workers.dev`).
+- Log in first with `npx cf auth login`.
+- `GITHUB_TOKEN` is a Worker secret: `npx cf workers secrets update GITHUB_TOKEN --worker chiendavid-com --type secret_text --text <token>` (add `--mode david` for the david account).
+
+Trips in `public/travel/` are collected at build time by `scripts/generate-trips.mjs` (the Worker has no filesystem); every dev/build script runs it first.

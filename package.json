@@ -3,39 +3,52 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev --turbopack",
-    "build": "next build",
+    "trips": "node scripts/generate-trips.mjs",
+    "dev": "node scripts/generate-trips.mjs && next dev --turbopack",
+    "build": "node scripts/generate-trips.mjs && next build",
     "start": "next start",
-    "lint": "next lint"
+    "lint": "next lint",
+    "dev:vinext": "node scripts/generate-trips.mjs && vite dev --port 3001",
+    "build:vinext": "node scripts/generate-trips.mjs && vite build",
+    "start:vinext": "vite preview",
+    "deploy:vinext": "vinext-cloudflare deploy"
   },
   "dependencies": {
     "@base-ui-components/react": "1.0.0-rc.0",
-    "@next/third-parties": "^16.2.4",
-    "@vercel/analytics": "^2.0.1",
+    "@vinext/cloudflare": "^1.5.1",
     "next": "16.2.4",
-    "react": "^19.2.5",
-    "react-dom": "^19.2.5",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-server-dom-webpack": "^19.3.1",
     "server-only": "^0.0.1",
     "sharp": "^0.34.5",
     "stripe": "^22.1.0",
-    "swiper": "^12.1.4"
+    "swiper": "^12.1.4",
+    "vinext": "^1.4.9"
   },
   "devDependencies": {
+    "@cloudflare/vite-plugin": "^2.2.0",
     "@eslint/eslintrc": "^3.3.5",
     "@tailwindcss/postcss": "^4.2.4",
     "@types/node": "^25.6.0",
     "@types/react": "^19.2.14",
     "@types/react-dom": "^19.2.3",
+    "@vitejs/plugin-react": "^6.3.1",
+    "@vitejs/plugin-rsc": "^0.5.41",
+    "cf": "^1.2.0",
     "eslint": "^10.3.0",
     "eslint-config-next": "16.2.4",
     "tailwindcss": "^4.2.4",
-    "typescript": "^6.0.3"
+    "typescript": "^6.0.3",
+    "vite": "^8.4.4"
   },
   "pnpm": {
     "onlyBuiltDependencies": [
       "@tailwindcss/oxide",
       "sharp",
-      "unrs-resolver"
+      "unrs-resolver",
+      "workerd"
     ]
-  }
+  },
+  "type": "module"
 }

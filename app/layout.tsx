@@ -1,8 +1,6 @@
 import type { Metadata } from "next";
 import { Exo_2, Nabla } from "next/font/google";
 import "./globals.css";
-import { GoogleAnalytics } from '@next/third-parties/google'
-import { Analytics } from "@vercel/analytics/next";
 import Script from "next/script";
 
 const exo2 = Exo_2({
@@ -57,8 +55,16 @@ export default function RootLayout({
         }} />
         {children}
         {modal}
-        <Analytics />
-        <GoogleAnalytics gaId="G-TP0XQPDH1G" />
+        <Script
+          src="https://www.googletagmanager.com/gtag/js?id=G-TP0XQPDH1G"
+          strategy="afterInteractive"
+        />
+        <Script id="google-analytics" strategy="afterInteractive">
+          {`window.dataLayer = window.dataLayer || [];
+            function gtag(){dataLayer.push(arguments);}
+            gtag('js', new Date());
+            gtag('config', 'G-TP0XQPDH1G');`}
+        </Script>
         <Script
           defer
           src="https://t.chiendavid.com/script.js"

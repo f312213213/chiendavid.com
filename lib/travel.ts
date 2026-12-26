@@ -1,8 +1,5 @@
-import { readdir, readFile } from 'node:fs/promises';
-import path from 'node:path';
-import { unstable_cache } from 'next/cache';
 import 'server-only';
-import sharp from 'sharp';
+import generatedTrips from './trips.generated.json';
 
 export interface TripImage {
   src: string;
@@ -26,19 +23,6 @@ export interface Trip {
   order?: number;
   images: TripImage[];
   rotation: number;
-}
-
-async function generateBlurDataURL(filePath: string): Promise<string | undefined> {
-  try {
-    const buffer = await sharp(filePath)
-      .rotate()
-      .resize(16, 12, { fit: 'cover' })
-      .blur()
-      .toBuffer();
-    return `data:image/jpeg;base64,${buffer.toString('base64')}`;
-  } catch {
-    return undefined;
-  }
 }
 
 function formatDate(date: string): string {
@@ -66,60 +50,21 @@ function hashSlug(slug: string): number {
   return hash;
 }
 
+type GeneratedTrip = Omit<Trip, 'displayDate' | 'coverSrc' | 'coverAlt' | 'coverBlurDataURL' | 'rotation'>;
+
 /**
- * Reads all trips from public/travel/.
- * Each trip is a folder containing meta.json + image files.
- * To add a new trip, just create a folder in public/travel/ with a meta.json and images.
+ * Trips come from public/travel/<slug>/ (meta.json + images), collected at build time by
+ * scripts/generate-trips.mjs. To add a trip, create the folder; dev/build regenerate the data.
  */
-export const getAllTrips = unstable_cache(async (): Promise<Trip[]> => {
-  const travelDir = path.join(process.cwd(), 'public/travel');
-  const entries = await readdir(travelDir, { withFileTypes: true });
-
-  const trips: Trip[] = [];
-
-  for (const entry of entries) {
-    if (!entry.isDirectory()) continue;
-
-    const slug = entry.name;
-    const metaPath = path.join(travelDir, slug, 'meta.json');
-
-    try {
-      const raw = await readFile(metaPath, 'utf-8');
-      const meta = JSON.parse(raw);
-
-      const images: TripImage[] = await Promise.all(
-        (meta.images ?? []).map(
-          async (img: { file: string; alt: string; caption?: string }) => ({
-            src: `/travel/${slug}/${img.file}`,
-            alt: img.alt,
-            caption: img.caption,
-            blurDataURL: await generateBlurDataURL(
-              path.join(travelDir, slug, img.file)
-            ),
-          })
-        )
-      );
-
-      trips.push({
-        slug,
-        title: meta.title,
-        date: meta.date,
-        displayDate: formatDate(meta.date),
-        location: meta.location,
-        description: meta.description,
-        coverSrc: images[0]?.src ?? '',
-        coverAlt: images[0]?.alt ?? meta.title,
-        coverBlurDataURL: images[0]?.blurDataURL,
-        lat: meta.lat,
-        lng: meta.lng,
-        order: meta.order,
-        images,
-        rotation: 0, // assigned after sorting
-      });
-    } catch {
-      // Skip folders without valid meta.json
-    }
-  }
+const allTrips: Trip[] = (() => {
+  const trips: Trip[] = (generatedTrips as GeneratedTrip[]).map(trip => ({
+    ...trip,
+    displayDate: formatDate(trip.date),
+    coverSrc: trip.images[0]?.src ?? '',
+    coverAlt: trip.images[0]?.alt ?? trip.title,
+    coverBlurDataURL: trip.images[0]?.blurDataURL,
+    rotation: 0, // assigned after sorting
+  }));
 
   const sorted = trips.sort((a, b) => {
     // Sort by explicit order first (lower = first), then by date descending
@@ -142,4 +87,8 @@ export const getAllTrips = unstable_cache(async (): Promise<Trip[]> => {
   });
 
   return sorted;
-}, ['travel-trips'], { revalidate: false });
+})();
+
+export async function getAllTrips(): Promise<Trip[]> {
+  return allTrips;
+}
